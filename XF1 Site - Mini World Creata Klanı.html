@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XF1 Site — Mini World: Creata Klanı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        void: '#050508',
+                        obsidian: '#0d0d14',
+                        neonBlue: '#06b6d4',
+                        neonPurple: '#a855f7',
+                        neonCyan: '#06b6d4',
+                        neonEmerald: '#10b981',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Dinamik vurgu rengi değişkenleri */
+        :root {
+            --accent-primary: #06b6d4;
+            --accent-secondary: #a855f7;
+            --accent-glow: rgba(6, 182, 212, 0.25);
+        }
+
+        body {
+            background-color: #050508;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, var(--accent-glow) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.14) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Glassmorphism Kart Stili */
+        .glass-card {
+            background: rgba(13, 13, 18, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 15px -5px var(--accent-glow);
+        }
+
+        .accent-border {
+            border-color: var(--accent-primary);
+        }
+
+        .accent-text {
+            color: var(--accent-primary);
+        }
+
+        .accent-bg {
+            background-color: var(--accent-primary);
+        }
+
+        .accent-gradient {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+        }
+
+        /* Özel Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050508;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f1f2a;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        /* Canlı Aktivite Çubukları Animasyonu */
+        @keyframes pulseBar {
+            0%, 100% { transform: scaleY(0.4); opacity: 0.6; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+        .activity-bar {
+            transform-origin: bottom;
+            animation: pulseBar 2.2s ease-in-out infinite;
+        }
+
+        /* Ekolayzır animasyonu */
+        @keyframes eqWave {
+            0%, 100% { height: 25%; }
+            50% { height: 95%; }
+        }
+        .eq-playing .eq-bar-1 { animation: eqWave 0.6s ease-in-out infinite; }
+        .eq-playing .eq-bar-2 { animation: eqWave 0.45s ease-in-out infinite 0.15s; }
+        .eq-playing .eq-bar-3 { animation: eqWave 0.7s ease-in-out infinite 0.3s; }
+        .eq-playing .eq-bar-4 { animation: eqWave 0.5s ease-in-out infinite 0.2s; }
+
+        /* Daraltılabilir yan menü geçişi */
+        .sidebar-transition {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease;
+        }
+
+        /* Sekme içerik animasyonu */
+        /* Glow buton efekti */
+        .glow-btn {
+            box-shadow: 0 0 20px -4px var(--accent-primary);
+        }
+        .glow-btn:hover {
+            box-shadow: 0 0 28px -2px var(--accent-primary);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-white">
+
+    <!-- Bildirim Kutusu (Toast) -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="glass-card px-4 py-3 rounded-2xl flex items-center gap-3 border border-white/10 shadow-2xl">
+            <span id="toast-icon" class="w-2 h-2 rounded-full accent-bg"></span>
+            <span id="toast-msg" class="text-sm font-medium text-gray-200">İşlem tamamlandı</span>
+        </div>
+    </div>
+
+    <!-- Mobil Menü Karartma Katmanı -->
+    <div id="mobile-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+    <div class="flex min-h-screen w-full relative">
+
+        <!-- SOL YAN MENÜ (Daraltılabilir) -->
+        <aside id="sidebar" class="sidebar-transition fixed lg:sticky top-0 left-0 z-40 h-screen w-64 -translate-x-full lg:translate-x-0 bg-[#07070c]/95 backdrop-blur-xl border-r border-white/5 flex flex-col justify-between p-4">
+            
+            <div>
+                <!-- Logo ve Daraltma Butonu -->
+                <div class="flex items-center justify-between mb-6 px-1">
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <div class="w-9 h-9 rounded-xl accent-gradient flex items-center justify-center shrink-0 shadow-lg">
+                            <i data-lucide="swords" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div class="sidebar-text whitespace-nowrap">
+                            <h1 class="font-bold tracking-wider text-sm text-white">XF1 Site</h1>
+                            <p class="text-[9px] font-mono text-cyan-400 tracking-wider uppercase font-semibold">Mini World: Creata Klanı</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleSidebarCollapse()" class="hidden lg:flex p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/5 transition" title="Menüyü Daralt/Genişlet">
+                        <i id="collapse-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-gray-400 hover:text-white">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Klan ID Kopyalama Mini Kartı -->
+                <div class="sidebar-text mb-6 p-3 rounded-2xl bg-cyan-500/5 border border-cyan-500/20 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[10px] text-gray-400 uppercase tracking-wider">Klan ID</p>
+                        <p class="font-mono text-xs font-bold text-cyan-300 truncate" id="clan-id-text">XF1-MWC-9042</p>
+                    </div>
+                    <button onclick="copyClanId()" class="p-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 transition shrink-0" title="Klan ID Kopyala">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Navigasyon Linkleri -->
+                <nav class="space-y-1.5" id="main-nav">
+                    <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all bg-white/10 text-white border border-white/10">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 accent-text"></i>
+                        <span class="sidebar-text whitespace-nowrap">Genel Bakış</span>
+                    </button>
+                    <button onclick="switchTab('members')" data-tab="members" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-transparent">
+                        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-text whitespace-nowrap">Üyeler</span>
+                    </button>
+                    <button onclick="switchTab('events')" data-tab="events" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-transparent">
+                        <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-text whitespace-nowrap">Etkinlikler</span>
+                    </button>
+                    <button onclick="switchTab('rules')" data-tab="rules" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-transparent">
+                        <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-text whitespace-nowrap">Kurallar</span>
+                    </button>
+                    <button onclick="switchTab('apply')" data-tab="apply" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-transparent">
+                        <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-text whitespace-nowrap">Başvuru</span>
+                    </button>
+                    <button onclick="switchTab('tools')" data-tab="tools" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-transparent">
+                        <i data-lucide="sticky-note" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-text whitespace-nowrap">Klan Notları</span>
+                    </button>
+                    <button onclick="switchTab('panel')" data-tab="panel" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all border border-transparent">
+                        <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-text whitespace-nowrap flex items-center justify-between w-full">
+                            <span>Bedava Panel</span>
+                            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">ÜCRETSİZ</span>
+                        </span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Alt Durum Kartı -->
+            <div class="sidebar-text pt-4 border-t border-white/5">
+                <div class="p-3 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center gap-3">
+                    <div class="relative">
+                        <div class="w-9 h-9 rounded-full accent-gradient flex items-center justify-center font-bold text-xs text-white">
+                            XF1
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#07070c]"></span>
+                    </div>
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-semibold text-white truncate">XF1 Klanı</p>
+                        <p class="text-[11px] text-emerald-400 truncate">Alımlar Açık</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ANA İÇERİK ALANI -->
+        <div class="flex-1 flex flex-col min-w-0">
+
+            <!-- ÜST ÇUBUK (Top Bar / Navbar) -->
+            <header class="sticky top-0 z-20 px-4 sm:px-6 lg:px-8 py-4 bg-[#050508]/80 backdrop-blur-xl border-b border-white/5">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    
+                    <!-- Sol: Mobil Menü + Neon Rozet + Arama -->
+                    <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+                        <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl glass-card text-gray-300 hover:text-white">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
+                        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 shrink-0">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                            <span class="text-[11px] font-mono font-semibold text-cyan-300 tracking-wider">MINI WORLD: CREATA KLANI</span>
+                        </div>
+                        <div class="relative w-full max-w-xs hidden md:block">
+                            <i data-lucide="search" class="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="global-search" onkeyup="handleSearch(event)" placeholder="Üye veya etkinlik ara..." 
+                                class="w-full pl-10 pr-4 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/60 focus:bg-white/[0.06] transition">
+                        </div>
+                    </div>
+
+                    <!-- Sağ: Canlı Saat + Klana Katıl Butonu -->
+                    <div class="flex items-center gap-3 sm:gap-4">
+                        <div class="hidden xl:block text-right">
+                            <div id="live-clock" class="font-mono text-sm font-semibold text-white tracking-wide">00:00:00</div>
+                            <div id="live-date" class="text-[10px] text-gray-400 capitalize">Yükleniyor...</div>
+                        </div>
+                        <button onclick="switchTab('apply')" class="glow-btn px-4 py-2 rounded-xl accent-gradient text-white text-xs sm:text-sm font-semibold flex items-center gap-2 hover:opacity-95 transition shrink-0">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            Klana Katıl
+                        </button>
+                    </div>
+
+                </div>
+            </header>
+
+            <!-- SAYFA İÇERİKLERİ -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+                <!-- 1. SEKME: GENEL BAKIŞ -->
+                <section id="tab-overview" class="tab-pane space-y-6">
+                    
+                    <!-- Klan İstatistik Şeridi + Canlı Aktivite -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Hızlı Durum Kartları -->
+                        <div class="lg:col-span-2 glass-card rounded-3xl p-6 flex flex-col justify-between gap-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">XF1 Site — Klan Merkezi</h2>
+                                    <p class="text-xs sm:text-sm text-gray-400 mt-1">Mini World: Creata evreninde inşa, PvP ve survival odaklı elit topluluk.</p>
+                                </div>
+                                <button onclick="copyClanId()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-cyan-300 flex items-center gap-2 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> ID: XF1-MWC-9042
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <p class="text-[11px] text-gray-500">Klan Seviyesi</p>
+                                    <p class="text-lg font-bold text-cyan-400 mt-1 flex items-center gap-1.5">
+                                        <i data-lucide="award" class="w-4 h-4"></i> Seviye 8
+                                    </p>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <p class="text-[11px] text-gray-500">Aktif Üyeler</p>
+                                    <p class="text-lg font-bold text-white mt-1">34 <span class="text-xs text-gray-500 font-normal">/ 50</span></p>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <p class="text-[11px] text-gray-500">Klan Sıralaması</p>
+                                    <p class="text-lg font-bold text-purple-400 mt-1">#14 TR</p>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <p class="text-[11px] text-gray-500">Haftalık Zafer</p>
+                                    <p class="text-lg font-bold text-emerald-400 mt-1">1.480 P</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Canlı Klan Aktivite Grafiği Kartı -->
+                        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-white">Klan Aktivite Akışı</h3>
+                                    <p class="text-[11px] text-gray-500">Haftalık çevrimiçi yoğunluk</p>
+                                </div>
+                                <i data-lucide="activity" class="w-4 h-4 accent-text"></i>
+                            </div>
+                            
+                            <div class="h-28 flex items-end justify-between gap-2 px-1 py-2">
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[55%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.0s;"></div></div>
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[80%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.2s;"></div></div>
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[45%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.4s;"></div></div>
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[95%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.1s;"></div></div>
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[75%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.5s;"></div></div>
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[60%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.3s;"></div></div>
+                                <div class="w-full h-full flex items-end"><div class="w-full h-[90%] rounded-t-md accent-gradient activity-bar" style="animation-delay: 0.6s;"></div></div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[11px] text-gray-400 pt-3 border-t border-white/5">
+                                <span>Çevrimiçi: <strong class="text-emerald-400">6 Üye</strong></span>
+                                <span>Klan Savaşı: <strong class="text-white">Hazır</strong></span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Alt Grid: Sabitlenmiş Duyuru + Yaklaşan Etkinlik Önizleme -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                    <i data-lucide="pin" class="w-4 h-4 text-purple-400"></i> Sabitlenmiş Duyuru
+                                </h3>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/20">YENİ</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-2">
+                                <h4 class="text-sm font-semibold text-white">Klan İçi PvP Turnuvası Kayıtları Açıldı!</h4>
+                                <p class="text-xs text-gray-400 leading-relaxed">Bu cumartesi akşamı saat 21:00'de Mini World: Creata özel arenasında 1v1 ve 2v2 eleme usulü PvP turnuvamız başlıyor. Katılmak için Etkinlikler sekmesinden yerini ayırtmayı unutma!</p>
+                            </div>
+                            <button onclick="switchTab('events')" class="text-xs accent-text hover:underline flex items-center gap-1">
+                                Tüm etkinlikleri gör <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                                    <i data-lucide="users" class="w-4 h-4 text-cyan-400"></i> Öne Çıkan Üyeler
+                                </h3>
+                                <button onclick="switchTab('members')" class="text-xs text-gray-400 hover:text-white transition">Tümü →</button>
+                            </div>
+                            <div class="space-y-2.5" id="overview-members-preview">
+                                <!-- JS ile doldurulacak -->
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- 2. SEKME: KLAN ÜYELERİ -->
+                <section id="tab-members" class="tab-pane hidden space-y-6">
+                    <div class="flex flex-wrap items-end justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-white">Klan Üyeleri</h2>
+                            <p class="text-sm text-gray-400">XF1 Site Mini World: Creata kadrosu ve roller.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2" id="member-filters">
+                            <button onclick="filterMembers('all', this)" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition">Tümü</button>
+                            <button onclick="filterMembers('Lider', this)" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/5 text-gray-400 hover:text-white border border-white/10 transition">Liderler</button>
+                            <button onclick="filterMembers('Savaşçı', this)" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/5 text-gray-400 hover:text-white border border-white/10 transition">Savaşçı</button>
+                            <button onclick="filterMembers('Mimar', this)" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/5 text-gray-400 hover:text-white border border-white/10 transition">Mimar</button>
+                        </div>
+                    </div>
+
+                    <div id="members-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </section>
+
+                <!-- 3. SEKME: ETKİNLİKLER & TURNUVALAR -->
+                <section id="tab-events" class="tab-pane hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Etkinlikler & Turnuvalar</h2>
+                        <p class="text-sm text-gray-400">Yaklaşan Mini World: Creata klan buluşmaları ve yarışmalar.</p>
+                    </div>
+
+                    <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </section>
+
+                <!-- 4. SEKME: KURALLAR & DUYURULAR -->
+                <section id="tab-rules" class="tab-pane hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Klan Kuralları & Duyurular</h2>
+                        <p class="text-sm text-gray-400">Düzenli ve keyifli bir oyun ortamı için uymamız gereken kurallar.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                                    <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">1. Saygı ve İletişim</h3>
+                                    <p class="text-xs text-gray-400">Klan içi ve dışı herkese saygılı davranılır.</p>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 leading-relaxed">Küfür, hakaret, toxic davranış ve gereksiz tartışmalar kesinlikle yasaktır. Sorun yaşayan üyeler lider ekibine ulaşmalıdır.</p>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
+                                    <i data-lucide="flame" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">2. Aktiflik Şartı</h3>
+                                    <p class="text-xs text-gray-400">Haftada en az 3 gün aktiflik beklenir.</p>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 leading-relaxed">Haber vermeden 10 günden fazla çevrimdışı kalan üyeler pasif listesine alınır. Sınav/tatil durumlarında liderlere bilgi vermeniz yeterlidir.</p>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                    <i data-lucide="swords" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">3. Klan Savaşlarına Katılım</h3>
+                                    <p class="text-xs text-gray-400">Haftalık etkinliklerde takım ruhu esastır.</p>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 leading-relaxed">Turnuva, boss baskını ve harita etkinliklerine katılmak klan puanımızı yükseltir ve rütbe atlama şansınızı artırır.</p>
+                        </div>
+
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
+                                    <i data-lucide="ban" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">4. Hile & Bug Kullanımı Yasak</h3>
+                                    <p class="text-xs text-gray-400">Adil oyun kırmızı çizgimizdir.</p>
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-400 leading-relaxed">Herhangi bir 3. parti yazılım, hile veya oyun açığı (exploit) kullandığı tespit edilen oyuncular uyarılmadan klandan ihraç edilir.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. SEKME: KLANA BAŞVURU FORMU -->
+                <section id="tab-apply" class="tab-pane hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Klana Başvuru Formu</h2>
+                        <p class="text-sm text-gray-400">Bilgilerini doldur, lider ekibimiz en kısa sürede oyundan ulaşsın.</p>
+                    </div>
+
+                    <div class="max-w-2xl glass-card rounded-3xl p-6 sm:p-8">
+                        <form id="clan-apply-form" onsubmit="submitApplication(event)" class="space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1.5">Mini World Kullanıcı Adı</label>
+                                    <input type="text" id="apply-nick" required placeholder="Örn: ShadowTR" 
+                                        class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/60 transition">
+                                </div>
+                                <div>
+                                    <label class="text-xs text-gray-400 block mb-1.5">Mini World UID</label>
+                                    <input type="text" id="apply-uid" required placeholder="Örn: 123456789" 
+                                        class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm font-mono text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/60 transition">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-xs text-gray-400 block mb-1.5">Rol Tercihi</label>
+                                <select id="apply-role" class="w-full px-4 py-2.5 rounded-xl bg-[#0d0d14] border border-white/10 text-sm text-white focus:outline-none focus:border-cyan-500/60 transition">
+                                    <option value="Mimar">Mimar (Harita & Yapı)</option>
+                                    <option value="Savaşçı">Savaşçı (PvP & Boss)</option>
+                                    <option value="Survival">Survival Uzmanı</option>
+                                    <option value="Her Biri">Her Biri</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="text-xs text-gray-400 block mb-1.5">Kısa Not / Kendinden Bahset</label>
+                                <textarea id="apply-note" rows="3" placeholder="Aktiflik süren, uzmanlık alanların veya neden katılmak istediğin..." 
+                                    class="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/60 transition resize-none"></textarea>
+                            </div>
+
+                            <button type="submit" class="glow-btn w-full py-3 rounded-xl accent-gradient text-white text-sm font-semibold hover:opacity-95 transition flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i> Başvuruyu Gönder
+                            </button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 6. SEKME: KLAN NOTLARI (Hızlı Araç) -->
+                <section id="tab-tools" class="tab-pane hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Klan Notları</h2>
+                        <p class="text-sm text-gray-400">Harita koordinatları, etkinlik fikirleri ve hızlı notlarını burada sakla.</p>
+                    </div>
+
+                    <div class="glass-card rounded-3xl p-6 max-w-3xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs text-gray-400">Kayıtlı: <strong id="stat-notes-count" class="text-white">0 Adet</strong></span>
+                            <button onclick="clearAllNotes()" class="text-[11px] text-gray-500 hover:text-rose-400 transition">Tümünü Temizle</button>
+                        </div>
+
+                        <form onsubmit="addNote(event)" class="flex gap-2 mb-4">
+                            <input type="text" id="note-input" placeholder="Yeni koordinat veya klan notu ekle..." 
+                                class="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/60 transition">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl accent-gradient text-white text-sm font-medium hover:opacity-90 transition flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Ekle
+                            </button>
+                        </form>
+
+                        <div id="notes-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                            <!-- Dinamik olarak doldurulacak -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. SEKME: BEDAVA PANEL (Ücretsiz Mini World Araçları) -->
+                <section id="tab-panel" class="tab-pane hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="text-2xl font-bold text-white">Bedava Panel</h2>
+                                <span class="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">100% ÜCRETSİZ</span>
+                            </div>
+                            <p class="text-sm text-gray-400 mt-1">Mini World: Creata klan ve oyuncuları için hızlı, pratik ve ücretsiz araçlar.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                        <!-- 1. Klan İsmi / Tag Şekillendirici -->
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
+                                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">Klan İsmi / Tag Şekillendirici</h3>
+                                    <p class="text-xs text-gray-400">[XF1] etiketli havalı oyun içi nickler oluştur.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <input type="text" id="tag-input" oninput="generateStylishTags()" placeholder="Oyun adını yaz (Örn: Shadow)" 
+                                    class="flex-1 px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500/60 transition">
+                                <button onclick="generateStylishTags()" class="px-4 py-2.5 rounded-xl accent-gradient text-white text-xs font-semibold hover:opacity-90 transition shrink-0">
+                                    Oluştur
+                                </button>
+                            </div>
+
+                            <div id="stylish-tags-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                <!-- JS ile doldurulacak -->
+                            </div>
+                        </div>
+
+                        <!-- 2. Mini World Şans & Etkinlik Çarkı / Ödül Seçici -->
+                        <div class="glass-card rounded-3xl p-6 flex flex-col justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400">
+                                    <i data-lucide="dices" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">Şans & Etkinlik Seçici</h3>
+                                    <p class="text-xs text-gray-400">Klan etkinlikleri için rastgele ödül veya görev seç.</p>
+                                </div>
+                            </div>
+
+                            <div class="flex-1 min-h-[120px] p-5 rounded-2xl bg-white/[0.03] border border-white/10 flex flex-col items-center justify-center text-center">
+                                <span id="wheel-category" class="text-[10px] font-mono uppercase tracking-wider text-purple-300 mb-1">HAZIR</span>
+                                <p id="wheel-result" class="text-lg font-bold text-white transition-all">Çarkı çevirmek için butona bas!</p>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="spinPanelPicker('odul')" class="py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="gift" class="w-4 h-4"></i> Ödül Seç
+                                </button>
+                                <button onclick="spinPanelPicker('gorev')" class="py-2.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="swords" class="w-4 h-4"></i> Görev Seç
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 3. Koordinat & Portal Kaydedici -->
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                                        <i data-lucide="map-pin" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-base font-semibold text-white">Koordinat & Portal Kaydedici</h3>
+                                        <p class="text-xs text-gray-400">Overworld, Nether veya Hora konumlarını sakla.</p>
+                                    </div>
+                                </div>
+                                <span id="coord-count" class="text-[11px] font-mono text-gray-400">0 Konum</span>
+                            </div>
+
+                            <form onsubmit="addCoord(event)" class="space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="coord-name" required placeholder="Konum Adı (Örn: Elmas Mağara)" 
+                                        class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500/60">
+                                    <select id="coord-world" class="px-3 py-2 rounded-xl bg-[#0d0d14] border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500/60">
+                                        <option value="Overworld">Overworld</option>
+                                        <option value="Nether">Nether</option>
+                                        <option value="Hora">Hora</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                    <input type="number" id="coord-x" required placeholder="X" class="px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500/60">
+                                    <input type="number" id="coord-y" required placeholder="Y" class="px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500/60">
+                                    <input type="number" id="coord-z" required placeholder="Z" class="px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-mono text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500/60">
+                                    <button type="submit" class="col-span-3 sm:col-span-1 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition">
+                                        Kaydet
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="coords-list" class="space-y-2 max-h-52 overflow-y-auto pr-1">
+                                <!-- JS ile doldurulacak -->
+                            </div>
+                        </div>
+
+                        <!-- 4. Hızlı Klan Duyuru Oluşturucu -->
+                        <div class="glass-card rounded-3xl p-6 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                                    <i data-lucide="megaphone" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-semibold text-white">Hızlı Klan Duyuru Oluşturucu</h3>
+                                    <p class="text-xs text-gray-400">Oyun içi veya Discord için hazır formatlı duyuru üret.</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input type="text" id="ann-title" oninput="updateAnnouncementPreview()" placeholder="Başlık (Örn: Klan Savaşı)" 
+                                        class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500/60">
+                                    <input type="text" id="ann-time" oninput="updateAnnouncementPreview()" placeholder="Saat (Örn: 21:00)" 
+                                        class="px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500/60">
+                                </div>
+                                <textarea id="ann-body" rows="2" oninput="updateAnnouncementPreview()" placeholder="Duyuru detayını yaz..." 
+                                    class="w-full px-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-500/60 resize-none"></textarea>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-black/40 border border-white/10 font-mono text-[11px] text-gray-300 whitespace-pre-wrap" id="ann-preview"></div>
+
+                            <button onclick="copyAnnouncement()" class="w-full py-2.5 rounded-xl accent-gradient text-white text-xs font-semibold hover:opacity-90 transition flex items-center justify-center gap-2">
+                                <i data-lucide="copy" class="w-4 h-4"></i> Duyuruyu Kopyala
+                            </button>
+                        </div>
+
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // --- BAŞLANGIÇ & İKONLAR ---
+        lucide.createIcons();
+
+        // Bildirim (Toast) Gösterici
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = message;
+        // --- CANLI SAAT & TARİH ---
+        function updateClock() {
+            const now = new Date();
+            const clockEl = document.getElementById('live-clock');
+            const dateEl = document.getElementById('live-date');
+            if (clockEl) clockEl.innerText = now.toLocaleTimeString('tr-TR', { hour12: false });
+            if (dateEl) dateEl.innerText = now.toLocaleDateString('tr-TR', {
+                weekday: 'long', day: 'numeric', month: 'long'
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- KLAN ID KOPYALAMA ---
+        function copyClanId() {
+            const clanId = 'XF1-MWC-9042';
+            const temp = document.createElement('textarea');
+            temp.value = clanId;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`Klan ID kopyalandı: ${clanId}`);
+        }
+
+        // --- YAN MENÜ & SEKME YÖNETİMİ ---
+        let isCollapsed = false;
+        function toggleSidebarCollapse() {
+            const sidebar = document.getElementById('sidebar');
+            const texts = document.querySelectorAll('.sidebar-text');
+            const icon = document.getElementById('collapse-icon');
+            isCollapsed = !isCollapsed;
+
+            if (isCollapsed) {
+                sidebar.classList.remove('w-64');
+                sidebar.classList.add('w-20');
+                texts.forEach(el => el.classList.add('hidden'));
+                icon.setAttribute('data-lucide', 'panel-left-open');
+            } else {
+                sidebar.classList.remove('w-20');
+                sidebar.classList.add('w-64');
+                texts.forEach(el => el.classList.remove('hidden'));
+                icon.setAttribute('data-lucide', 'panel-left-close');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        }
+
+        function switchTab(tabId) {
+            // Sekme içeriklerini gizle/göster
+            document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.add('hidden'));
+            const activePane = document.getElementById(`tab-${tabId}`);
+            if (activePane) activePane.classList.remove('hidden');
+
+            // Menü buton stillerini güncelle
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.tab === tabId;
+                const icon = btn.querySelector('svg');
+                if (isActive) {
+                    btn.classList.add('bg-white/10', 'text-white', 'border-white/10');
+                    btn.classList.remove('text-gray-400', 'border-transparent');
+                    if (icon) icon.classList.add('accent-text');
+                } else {
+                    btn.classList.remove('bg-white/10', 'text-white', 'border-white/10');
+                    btn.classList.add('text-gray-400', 'border-transparent');
+                    if (icon) icon.classList.remove('accent-text');
+                }
+            });
+
+            // Mobil menüyü kapat
+            if (window.innerWidth < 1024) {
+                const sidebar = document.getElementById('sidebar');
+                if (!sidebar.classList.contains('-translate-x-full')) {
+                    toggleMobileSidebar();
+                }
+            }
+        }
+
+        // --- HIZLI ARAMA ---
+        function handleSearch(e) {
+            if (e.key === 'Enter') {
+                const q = e.target.value.trim().toLowerCase();
+                if (!q) return;
+                if (q.includes('üye') || q.includes('lider') || q.includes('mimar')) switchTab('members');
+                else if (q.includes('etkinlik') || q.includes('turnuva') || q.includes('pvp')) switchTab('events');
+                else if (q.includes('kural') || q.includes('duyuru')) switchTab('rules');
+                else if (q.includes('başvuru') || q.includes('katıl')) switchTab('apply');
+                else if (q.includes('not')) switchTab('tools');
+                else if (q.includes('panel') || q.includes('bedava') || q.includes('tag') || q.includes('koordinat')) switchTab('panel');
+                else switchTab('overview');
+                e.target.value = '';
+            }
+        }
+
+        // --- KLAN ÜYELERİ VERİSİ & FİLTRELEME ---
+        const clanMembers = [
+            { nick: 'XF1_NightLord', role: 'Lider', category: 'Lider', uid: '10482910', online: true, badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
+            { nick: 'NovaCreata', role: 'Yardımcı Lider', category: 'Lider', uid: '19843201', online: true, badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
+            { nick: 'ShadowBladeTR', role: 'PvP Uzmanı', category: 'Savaşçı', uid: '28471029', online: true, badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
+            { nick: 'PixelArchitect', role: 'Mimar', category: 'Mimar', uid: '39104822', online: true, badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+            { nick: 'DarkHunter_07', role: 'Savaşçı', category: 'Savaşçı', uid: '44920184', online: false, badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+            { nick: 'VoidBuilder', role: 'Mimar', category: 'Mimar', uid: '58102944', online: true, badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+            { nick: 'KaanCreata', role: 'Üye', category: 'Savaşçı', uid: '67391028', online: false, badgeColor: 'bg-white/10 text-gray-300 border-white/10' },
+            { nick: 'LunaBlocks', role: 'Üye', category: 'Mimar', uid: '79201834', online: true, badgeColor: 'bg-white/10 text-gray-300 border-white/10' },
+            { nick: 'EfeStorm', role: 'PvP Uzmanı', category: 'Savaşçı', uid: '83910247', online: false, badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/30' }
+        ];
+
+        function renderMembers(filter = 'all') {
+            const grid = document.getElementById('members-grid');
+            const filtered = filter === 'all' ? clanMembers : clanMembers.filter(m => m.category === filter);
+
+            grid.innerHTML = filtered.map(m => `
+                <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="relative shrink-0">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-600/40 to-purple-600/40 border border-white/10 flex items-center justify-center font-bold text-sm text-white">
+                                ${m.nick.slice(0, 2).toUpperCase()}
+                            </div>
+                            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#0d0d14] ${m.online ? 'bg-emerald-400' : 'bg-gray-600'}"></span>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-white truncate">${m.nick}</p>
+                            <p class="text-[11px] font-mono text-gray-500">UID: ${m.uid}</p>
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-medium border shrink-0 ${m.badgeColor}">${m.role}</span>
+                </div>
+            `).join('');
+
+            // Overview önizleme
+            const preview = document.getElementById('overview-members-preview');
+            if (preview) {
+                preview.innerHTML = clanMembers.slice(0, 3).map(m => `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-white/[0.02] border border-white/5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-2 h-2 rounded-full ${m.online ? 'bg-emerald-400' : 'bg-gray-600'}"></span>
+                            <div>
+                                <p class="text-xs font-semibold text-white">${m.nick}</p>
+                                <p class="text-[10px] font-mono text-gray-500">UID: ${m.uid}</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] border ${m.badgeColor}">${m.role}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function filterMembers(category, btnEl) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/5 text-gray-400 hover:text-white border border-white/10 transition';
+            });
+            btnEl.className = 'filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition';
+            renderMembers(category);
+        }
+        renderMembers();
+
+        // --- KLAN ETKİNLİKLERİ & KATIL TOGGLE ---
+        const clanEvents = [
+            { id: 1, title: 'Klan İçi PvP Turnuvası', desc: 'Özel arenada 1v1 ve 2v2 eleme usulü düellolar. Kazananlara özel rol!', date: 'Cumartesi • 21:00', icon: 'swords', joined: false, color: 'text-rose-400' },
+            { id: 2, title: 'Harita Yapım Yarışması', desc: 'En iyi gece temalı kale veya siber şehir tasarımını yapan mimar ödülü kapar.', date: 'Pazar • 18:00', icon: 'hammer', joined: true, color: 'text-cyan-400' },
+            { id: 3, title: 'Boss Baskını (Kara Ejder)', desc: 'Tam kadro survival dünyasında toplu boss kesimi ve ganimet paylaşımı.', date: 'Çarşamba • 20:30', icon: 'skull', joined: false, color: 'text-purple-400' }
+        ];
+
+        function renderEvents() {
+            const grid = document.getElementById('events-grid');
+            grid.innerHTML = clanEvents.map(ev => `
+                <div class="glass-card rounded-3xl p-6 flex flex-col justify-between gap-5">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 ${ev.color}">
+                                <i data-lucide="${ev.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white/5 text-gray-300 border border-white/10">${ev.date}</span>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-semibold text-white">${ev.title}</h3>
+                            <p class="text-xs text-gray-400 mt-1.5 leading-relaxed">${ev.desc}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleEventJoin(${ev.id})" class="w-full py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 ${ev.joined ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'accent-gradient text-white hover:opacity-90'}">
+                        <i data-lucide="${ev.joined ? 'check-circle-2' : 'calendar-plus'}" class="w-4 h-4"></i>
+                        ${ev.joined ? 'Katıldın' : 'Katıl'}
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function toggleEventJoin(id) {
+            const ev = clanEvents.find(e => e.id === id);
+            if (!ev) return;
+            ev.joined = !ev.joined;
+            renderEvents();
+            showToast(ev.joined ? `"${ev.title}" etkinliğine katıldın!` : `"${ev.title}" katılımın iptal edildi.`);
+        }
+        renderEvents();
+
+        // --- BAŞVURU FORMU ---
+        function submitApplication(e) {
+            e.preventDefault();
+            const nick = document.getElementById('apply-nick').value.trim();
+            const role = document.getElementById('apply-role').value;
+            showToast(`Başvurun alındı, ${nick} (${role})! Yakında oyundan ulaşacağız.`);
+            e.target.reset();
+        }
+
+        // --- HIZLI NOTLAR (LocalStorage) ---
+        let notes = JSON.parse(localStorage.getItem('xf1_clan_notes')) || [
+            { id: 1, text: 'Survival ana üs koordinatı: X: 1420, Y: 68, Z: -390', time: '22:10' },
+            { id: 2, text: 'Cumartesi PvP turnuvası için iksir stoklarını tamamla.', time: '22:25' }
+        ];
+
+        function renderNotes() {
+            const list = document.getElementById('notes-list');
+            const countEl = document.getElementById('stat-notes-count');
+            if (countEl) countEl.innerText = `${notes.length} Adet`;
+            if (!list) return;
+
+            if (notes.length === 0) {
+                list.innerHTML = `<div class="text-center py-6 text-xs text-gray-500 border border-dashed border-white/10 rounded-2xl">Henüz not eklenmedi. Yukarıdan yeni bir not oluştur.</div>`;
+                return;
+            }
+
+            list.innerHTML = notes.map(note => `
+                <div class="group flex items-start justify-between gap-3 p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 transition">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm text-gray-200 break-words">${escapeHtml(note.text)}</p>
+                        <span class="text-[10px] font-mono text-gray-500 mt-1 block">${note.time}</span>
+                    </div>
+                    <button onclick="deleteNote(${note.id})" class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0" title="Notu Sil">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addNote(e) {
+            e.preventDefault();
+            const input = document.getElementById('note-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            notes.unshift({ id: Date.now(), text, time });
+            localStorage.setItem('xf1_clan_notes', JSON.stringify(notes));
+            input.value = '';
+            renderNotes();
+            showToast('Not eklendi');
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(n => n.id !== id);
+            localStorage.setItem('xf1_clan_notes', JSON.stringify(notes));
+            renderNotes();
+            showToast('Not silindi');
+        }
+
+        function clearAllNotes() {
+            if (notes.length === 0) return;
+            notes = [];
+            localStorage.setItem('xf1_clan_notes', JSON.stringify(notes));
+            renderNotes();
+            showToast('Tüm notlar temizlendi');
+        }
+        renderNotes();
+
+        // --- BEDAVA PANEL: ORTAK KOPYALAMA ---
+        function copyPanelText(text, label = 'Metin') {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(`${label} kopyalandı!`);
+        }
+
+        // --- 1. KLAN İSMİ / TAG ŞEKİLLENDİRİCİ ---
+        function generateStylishTags() {
+            const input = document.getElementById('tag-input');
+            const list = document.getElementById('stylish-tags-list');
+            if (!list) return;
+            const raw = (input?.value || 'XF1Player').trim() || 'XF1Player';
+
+            const styles = [
+                `『XF1』★ ${raw} ★`,
+                `×º°[XF1]°º× ${raw}`,
+                `⚡[XF1]•${raw}•⚡`,
+                `『XF1』꧁${raw}꧂`,
+                `⚔ [XF1] ${raw.toUpperCase()} ⚔`,
+                `°•.[XF1] ${raw}.•°`
+            ];
+
+            list.innerHTML = styles.map(s => `
+                <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/5 transition">
+                    <span class="text-xs font-mono text-cyan-200 truncate">${escapeHtml(s)}</span>
+                    <button onclick='copyPanelText(${JSON.stringify(s)}, "Şekilli isim")' class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition shrink-0" title="Kopyala">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+        generateStylishTags();
+
+        // --- 2. KOORDİNAT & PORTAL KAYDEDİCİ ---
+        let savedCoords = JSON.parse(localStorage.getItem('xf1_coords')) || [
+            { id: 1, name: 'Klan Ana Üssü', world: 'Overworld', x: 1420, y: 68, z: -390 },
+            { id: 2, name: 'Nether Kalesi Portalı', world: 'Nether', x: 178, y: 54, z: -49 }
+        ];
+
+        function renderCoords() {
+            const list = document.getElementById('coords-list');
+            const countEl = document.getElementById('coord-count');
+            if (countEl) countEl.innerText = `${savedCoords.length} Konum`;
+            if (!list) return;
+
+            if (savedCoords.length === 0) {
+                list.innerHTML = `<div class="text-center py-4 text-xs text-gray-500 border border-dashed border-white/10 rounded-xl">Kayıtlı koordinat yok.</div>`;
+                return;
+            }
+
+            list.innerHTML = savedCoords.map(c => {
+                const coordStr = `${c.name} (${c.world}) — X:${c.x} Y:${c.y} Z:${c.z}`;
+                return `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-white truncate">${escapeHtml(c.name)}</span>
+                            <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">${c.world}</span>
+                        </div>
+                        <p class="text-[11px] font-mono text-gray-400 mt-0.5">X: ${c.x} • Y: ${c.y} • Z: ${c.z}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick='copyPanelText(${JSON.stringify(coordStr)}, "Koordinat")' class="p-1.5 rounded-lg text-gray-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition" title="Kopyala">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteCoord(${c.id})" class="p-1.5 rounded-lg text-gray-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Sil">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function addCoord(e) {
+            e.preventDefault();
+            const name = document.getElementById('coord-name').value.trim();
+            const world = document.getElementById('coord-world').value;
+            const x = document.getElementById('coord-x').value;
+            const y = document.getElementById('coord-y').value;
+            const z = document.getElementById('coord-z').value;
+            if (!name) return;
+
+            savedCoords.unshift({ id: Date.now(), name, world, x, y, z });
+            localStorage.setItem('xf1_coords', JSON.stringify(savedCoords));
+            e.target.reset();
+            renderCoords();
+            showToast('Koordinat kaydedildi!');
+        }
+
+        function deleteCoord(id) {
+            savedCoords = savedCoords.filter(c => c.id !== id);
+            localStorage.setItem('xf1_coords', JSON.stringify(savedCoords));
+            renderCoords();
+            showToast('Koordinat silindi');
+        }
+        renderCoords();
+
+        // --- 3. HIZLI KLAN DUYURU OLUŞTURUCU ---
+        function getAnnouncementText() {
+            const title = (document.getElementById('ann-title')?.value || 'Klan İçi Etkinlik').trim();
+            const time = (document.getElementById('ann-time')?.value || '21:00').trim();
+            const body = (document.getElementById('ann-body')?.value || 'Tüm üyelerimiz davetlidir. Hazırlıklarınızı yapıp arenada buluşalım!').trim();
+            return `╔═══ 『XF1』 KLAN DUYURUSU ═══╗\n📌 ${title}\n⏰ Saat: ${time}\n📝 ${body}\n🆔 Klan ID: XF1-MWC-9042\n╚══════════════════════════╝`;
+        }
+
+        function updateAnnouncementPreview() {
+            const preview = document.getElementById('ann-preview');
+            if (preview) preview.textContent = getAnnouncementText();
+        }
+
+        function copyAnnouncement() {
+            copyPanelText(getAnnouncementText(), 'Klan duyurusu');
+        }
+        updateAnnouncementPreview();
+
+        // --- 4. ŞANS & ETKİNLİK SEÇİCİ ---
+        const panelRewards = [
+            'Özel [VIP] Klan Rolü (1 Hafta)',
+            '50x Elmas Blok Seti',
+            'PvP Turnuvası Üst Tur Bileti',
+            'Klan Lideriyle Özel Harita Turu',
+            '3x Büyülü Silah & Zırh Paketi',
+            'Özel Mimar Rozeti'
+        ];
+        const panelChallenges = [
+            '1v1 Tahta Kılıç PvP Düellosu',
+            '10 Dakikada En İyi Kuleyi Yap',
+            'Zırhsız Boss Baskını Denemesi',
+            'Parkur Haritası Hız Yarışı',
+            'Sadece Yay ile 2v2 Arena Maçı',
+            'Karanlıkta Meşalesiz Hayatta Kal'
+        ];
+
+        let spinInterval;
+        function spinPanelPicker(type) {
+            clearInterval(spinInterval);
+            const pool = type === 'odul' ? panelRewards : panelChallenges;
+            const catEl = document.getElementById('wheel-category');
+            const resEl = document.getElementById('wheel-result');
+            if (!resEl || !catEl) return;
+
+            catEl.innerText = type === 'odul' ? '🎁 ÖDÜL SEÇİLİYOR...' : '⚔️ GÖREV SEÇİLİYOR...';
+            let ticks = 0;
+            spinInterval = setInterval(() => {
+                const rand = pool[Math.floor(Math.random() * pool.length)];
+                resEl.innerText = rand;
+                ticks++;
+                if (ticks >= 10) {
+                    clearInterval(spinInterval);
+                    catEl.innerText = type === 'odul' ? '🎉 KAZANILAN ÖDÜL' : '🔥 SEÇİLEN GÖREV';
+                    showToast(type === 'odul' ? 'Rastgele ödül seçildi!' : 'Rastgele görev seçildi!');
+                }
+            }, 70);
+        }
+    </script>
+</body>
+</html>
